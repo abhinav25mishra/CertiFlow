@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, lazy, Suspense } from 'react'
 import type { User } from '@supabase/supabase-js'
 import {
   Award, LayoutDashboard, CalendarDays,
@@ -8,10 +8,15 @@ import {
   ChevronRight, LoaderCircle, FolderOpen
 } from 'lucide-react'
 import { signOutAdmin } from '../services/auth.service'
+import DashboardOverview from '../components/dashboard/DashboardOverview'
+const EventsPage = lazy(() => import('./EventsPage'))
+const CategoriesPage = lazy(() => import('./CategoriesPage'))
+const TemplatesPage = lazy(() => import('./TemplatesPage'))
 
 const navigation = [
   { label: 'Dashboard', icon: LayoutDashboard },
   { label: 'Events', icon: CalendarDays },
+  { label: 'Categories', icon: Users },
   { label: 'Templates', icon: LayoutTemplate },
   { label: 'Recipients', icon: Users },
   { label: 'Import Excel', icon: FileSpreadsheet },
@@ -160,83 +165,20 @@ export default function DashboardPage({ user }: { user: User }) {
             </div>
           )}
 
+          <Suspense fallback={
+            <div className="flex items-center justify-center gap-3 py-20 text-slate-500">
+              <LoaderCircle className="animate-spin text-indigo-600" />
+              Loading workspace...
+            </div>
+          }>
           {page === 'Dashboard' ? (
-            <>
-              <h1 className="text-3xl font-bold tracking-tight">
-                Welcome back, Admin
-              </h1>
-
-              <p className="mt-2 text-sm text-slate-500">
-                Manage your certificate operations from one workspace.
-              </p>
-
-              <div className="mt-8 rounded-2xl bg-gradient-to-r from-indigo-700 to-indigo-500 p-7 text-white sm:p-9">
-                <p className="mb-3 text-xs font-medium tracking-widest text-indigo-200">
-                  CERTIFLOW WORKSPACE
-                </p>
-                <h2 className="text-2xl font-bold">
-                  Your secure certificate workspace is ready.
-                </h2>
-                <p className="mt-3 max-w-xl text-sm text-indigo-100">
-                  Create events, manage certificate designs and
-                  personalize certificates for every recipient.
-                </p>
-              </div>
-
-              <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {[
-                  { label: 'Total events', icon: CalendarDays },
-                  { label: 'Recipients', icon: Users },
-                  { label: 'Certificates generated', icon: FileBadge },
-                  { label: 'Certificates sent', icon: Send },
-                ].map(({ label, icon: Icon }) => (
-                  <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <div className="mb-4 flex items-center justify-between">
-                      <p className="text-xs font-medium text-slate-500">
-                        {label}
-                      </p>
-                      <Icon size={21} className="text-indigo-600" />
-                    </div>
-                    <p className="text-3xl font-bold">—</p>
-                    <p className="mt-2 text-xs text-slate-400">
-                      Data module pending
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 className="text-lg font-semibold">
-                  Quick actions
-                </h2>
-
-                <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  {[
-                    { label: 'Events', icon: CalendarDays },
-                    { label: 'Templates', icon: LayoutTemplate },
-                    { label: 'Import Excel', icon: FileSpreadsheet },
-                    { label: 'Distribution', icon: Send },
-                  ].map(({ label, icon: Icon }) => (
-                    <button
-                      key={label}
-                      onClick={() => setPage(label)}
-                      className="flex items-center gap-3 rounded-xl border border-slate-200 p-4 text-left text-sm font-medium transition hover:border-indigo-300 hover:bg-indigo-50"
-                    >
-                      <Icon size={20} className="text-indigo-600" />
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </section>
-
-              <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 className="text-lg font-semibold">Recent events</h2>
-                <div className="flex flex-col items-center justify-center py-12 text-slate-400">
-                  <FolderOpen size={42} />
-                  <p className="mt-4 text-sm">Event module awaiting integration</p>
-                </div>
-              </section>
-            </>
+            <DashboardOverview onNavigate={setPage} />
+          ) : page === 'Templates' ? (
+            <TemplatesPage />
+          ) : page === 'Categories' ? (
+            <CategoriesPage />
+          ) : page === 'Events' ? (
+            <EventsPage />
           ) : (
             <section>
               <h1 className="text-3xl font-bold">{page}</h1>
@@ -251,6 +193,8 @@ export default function DashboardPage({ user }: { user: User }) {
               </div>
             </section>
           )}
+
+          </Suspense>
 
           <footer className="mt-10 text-center text-xs text-slate-400">
             CertiFlow · Administrative Workspace · Development v0.2.0
