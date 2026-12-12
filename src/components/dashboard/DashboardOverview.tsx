@@ -19,6 +19,7 @@ import {
   CheckCircle2,
   FolderOpen,
   Clock3,
+  History,
   ShieldCheck,
 } from 'lucide-react'
 
@@ -153,6 +154,14 @@ export default function DashboardOverview({
       color: 'text-emerald-600',
       page: 'Categories',
     },
+    {
+      label: 'Total recipients',
+      value: statistics?.totalRecipients,
+      icon: Users,
+      background: 'bg-amber-50',
+      color: 'text-amber-600',
+      page: 'Recipients',
+    },
   ]
 
   const quickActions = [
@@ -179,7 +188,21 @@ export default function DashboardOverview({
       description: 'Bulk recipient import',
       icon: FileSpreadsheet,
       page: 'Import Excel',
-      upcoming: true,
+      upcoming: false,
+    },
+    {
+      label: 'Manage recipients',
+      description: 'Search, add and edit recipients',
+      icon: Users,
+      page: 'Recipients',
+      upcoming: false,
+    },
+    {
+      label: 'Import history',
+      description: 'Review previous spreadsheet imports',
+      icon: History,
+      page: 'History',
+      upcoming: false,
     },
   ]
 
@@ -317,7 +340,7 @@ export default function DashboardOverview({
 
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
 
           {metrics.map(metric => (
             <button
@@ -470,7 +493,7 @@ export default function DashboardOverview({
           Access your most important tools.
         </p>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
 
           {quickActions.map(action => (
             <button
@@ -653,14 +676,9 @@ export default function DashboardOverview({
 
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
 
           {[
-            {
-              label: 'Recipients',
-              icon: Users,
-              description: 'Excel and recipient management',
-            },
             {
               label: 'Certificates generated',
               icon: FileBadge,

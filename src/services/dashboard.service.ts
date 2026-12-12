@@ -12,12 +12,17 @@ import {
   getTemplateAssignmentCount,
 } from './template.service'
 
+import {
+  getRecipientCount,
+} from './recipient.service'
+
 import type {
   CertificateEvent,
 } from '../types/event'
 
 export interface DashboardStatistics {
   totalEvents: number
+  totalRecipients: number
   totalCategories: number
   totalTemplates: number
   assignedCategories: number
@@ -35,12 +40,14 @@ export async function getDashboardStatistics():
     totalCategories,
     totalTemplates,
     assignedCategories,
+    totalRecipients,
     events,
   ] = await Promise.all([
     getEventCount(),
     getCategoryCount(),
     getTemplateCount(),
     getTemplateAssignmentCount(),
+    getRecipientCount(),
     getEvents(),
   ])
 
@@ -70,6 +77,7 @@ export async function getDashboardStatistics():
 
   return {
     totalEvents,
+    totalRecipients,
     totalCategories,
     totalTemplates,
     assignedCategories,

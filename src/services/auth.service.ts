@@ -1,4 +1,7 @@
 import { supabase } from '../lib/supabase'
+import {
+  clearWorkspaceSession,
+} from '../utils/session-storage'
 
 export async function verifyAdminAccess(): Promise<boolean> {
   const { data, error } = await supabase.rpc('is_admin')
@@ -39,6 +42,8 @@ export async function signInAdmin(
 }
 
 export async function signOutAdmin(): Promise<void> {
+  clearWorkspaceSession()
+
   const { error } = await supabase.auth.signOut()
 
   if (error) {

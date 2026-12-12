@@ -1,4 +1,8 @@
 import { useState, lazy, Suspense } from 'react'
+import {
+  readSession,
+  writeSession,
+} from '../utils/session-storage'
 import type { User } from '@supabase/supabase-js'
 import {
   Award, LayoutDashboard, CalendarDays,
@@ -12,6 +16,9 @@ import DashboardOverview from '../components/dashboard/DashboardOverview'
 const EventsPage = lazy(() => import('./EventsPage'))
 const CategoriesPage = lazy(() => import('./CategoriesPage'))
 const TemplatesPage = lazy(() => import('./TemplatesPage'))
+const ImportExcelPage = lazy(() => import('./ImportExcelPage'))
+const RecipientsPage = lazy(() => import('./RecipientsPage'))
+const HistoryPage = lazy(() => import('./HistoryPage'))
 
 const navigation = [
   { label: 'Dashboard', icon: LayoutDashboard },
@@ -27,7 +34,35 @@ const navigation = [
 ]
 
 export default function DashboardPage({ user }: { user: User }) {
-  const [page, setPage] = useState('Dashboard')
+  const pageStorageKey = `navigation:${user.id}`
+
+  const allowedPages = [
+    'Dashboard',
+    'Events',
+    'Categories',
+    'Templates',
+    'Recipients',
+    'Import Excel',
+    'Certificates',
+    'Distribution',
+    'History',
+    'Settings',
+  ]
+
+  const [page, updatePage] = useState(() => {
+    const saved = readSession<string>(pageStorageKey)
+
+    return saved && allowedPages.includes(saved)
+      ? saved
+      : 'Dashboard'
+  })
+
+  function setPage(nextPage: string) {
+    if (!allowedPages.includes(nextPage)) return
+
+    updatePage(nextPage)
+    writeSession(pageStorageKey, nextPage)
+  }
   const [menuOpen, setMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [error, setError] = useState('')
@@ -173,6 +208,12 @@ export default function DashboardPage({ user }: { user: User }) {
           }>
           {page === 'Dashboard' ? (
             <DashboardOverview onNavigate={setPage} />
+          ) : page === 'History' ? (
+            <HistoryPage userId={user.id} />
+          ) : page === 'Recipients' ? (
+            <RecipientsPage userId={user.id} />
+          ) : page === 'Import Excel' ? (
+            <ImportExcelPage userId={user.id} />
           ) : page === 'Templates' ? (
             <TemplatesPage />
           ) : page === 'Categories' ? (
