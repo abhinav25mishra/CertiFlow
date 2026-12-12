@@ -162,6 +162,14 @@ export default function DashboardOverview({
       color: 'text-amber-600',
       page: 'Recipients',
     },
+    {
+      label: 'Certificates generated',
+      value: statistics?.totalGeneratedCertificates,
+      icon: FileBadge,
+      background: 'bg-emerald-50',
+      color: 'text-emerald-600',
+      page: 'Certificates',
+    },
   ]
 
   const quickActions = [
@@ -202,6 +210,13 @@ export default function DashboardOverview({
       description: 'Review previous spreadsheet imports',
       icon: History,
       page: 'History',
+      upcoming: false,
+    },
+    {
+      label: 'Generate certificates',
+      description: 'Generate and download personalized PDFs',
+      icon: FileBadge,
+      page: 'Certificates',
       upcoming: false,
     },
   ]
@@ -340,7 +355,7 @@ export default function DashboardOverview({
 
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
           {metrics.map(metric => (
             <button
@@ -679,11 +694,6 @@ export default function DashboardOverview({
         <div className="grid gap-4 sm:grid-cols-2">
 
           {[
-            {
-              label: 'Certificates generated',
-              icon: FileBadge,
-              description: 'Automated PDF generation',
-            },
             {
               label: 'Certificates sent',
               icon: Send,
