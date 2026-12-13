@@ -44,3 +44,10 @@ private/
 uploads/
 generated-certificates/
 backups/
+
+# Supabase Edge Function local credentials
+supabase/.env
+supabase/.env.*
+supabase/functions/.env
+supabase/functions/.env.*
+supabase/.temp/

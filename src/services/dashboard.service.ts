@@ -24,10 +24,17 @@ import {
   getGeneratedCertificateCount,
 } from './certificate.service'
 
+import {
+  getLiveAcceptedCount,
+  getSimulationCount,
+} from './distribution.service'
+
 export interface DashboardStatistics {
   totalEvents: number
   totalRecipients: number
   totalGeneratedCertificates: number
+  totalAcceptedEmails: number
+  totalSimulations: number
   totalCategories: number
   totalTemplates: number
   assignedCategories: number
@@ -47,6 +54,8 @@ export async function getDashboardStatistics():
     assignedCategories,
     totalRecipients,
     totalGeneratedCertificates,
+    totalAcceptedEmails,
+    totalSimulations,
     events,
   ] = await Promise.all([
     getEventCount(),
@@ -55,6 +64,8 @@ export async function getDashboardStatistics():
     getTemplateAssignmentCount(),
     getRecipientCount(),
     getGeneratedCertificateCount(),
+    getLiveAcceptedCount(),
+    getSimulationCount(),
     getEvents(),
   ])
 
@@ -86,6 +97,8 @@ export async function getDashboardStatistics():
     totalEvents,
     totalRecipients,
     totalGeneratedCertificates,
+    totalAcceptedEmails,
+    totalSimulations,
     totalCategories,
     totalTemplates,
     assignedCategories,

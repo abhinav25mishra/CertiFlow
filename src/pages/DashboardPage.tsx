@@ -20,6 +20,7 @@ const ImportExcelPage = lazy(() => import('./ImportExcelPage'))
 const RecipientsPage = lazy(() => import('./RecipientsPage'))
 const HistoryPage = lazy(() => import('./HistoryPage'))
 const CertificatesPage = lazy(() => import('./CertificatesPage'))
+const DistributionPage = lazy(() => import('./DistributionPage'))
 
 const navigation = [
   { label: 'Dashboard', icon: LayoutDashboard },
@@ -209,6 +210,8 @@ export default function DashboardPage({ user }: { user: User }) {
           }>
           {page === 'Dashboard' ? (
             <DashboardOverview onNavigate={setPage} />
+          ) : page === 'Distribution' ? (
+            <DistributionPage userId={user.id} />
           ) : page === 'Certificates' ? (
             <CertificatesPage userId={user.id} />
           ) : page === 'History' ? (

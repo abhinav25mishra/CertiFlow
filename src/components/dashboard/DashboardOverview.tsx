@@ -170,9 +170,31 @@ export default function DashboardOverview({
       color: 'text-emerald-600',
       page: 'Certificates',
     },
+    {
+      label: 'Emails accepted',
+      value: statistics?.totalAcceptedEmails,
+      icon: Send,
+      background: 'bg-indigo-50',
+      color: 'text-indigo-600',
+      page: 'Distribution',
+    },
+    {
+      label: 'Simulations completed',
+      value: statistics?.totalSimulations,
+      icon: ShieldCheck,
+      background: 'bg-teal-50',
+      color: 'text-teal-600',
+      page: 'Distribution',
+    },
   ]
 
   const quickActions = [
+    {
+      label: 'Distribute certificates',
+      description: 'Review and process certificate emails',
+      icon: Send,
+      page: 'Distribution',
+    },
     {
       label: 'Manage events',
       description: 'Create and organize events',
@@ -355,7 +377,7 @@ export default function DashboardOverview({
 
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
           {metrics.map(metric => (
             <button
@@ -677,63 +699,7 @@ export default function DashboardOverview({
 
       </section>
 
-      <section>
 
-        <div className="mb-4 flex items-center justify-between">
-
-          <h2 className="text-lg font-semibold">
-            Certificate operations
-          </h2>
-
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-500">
-            Upcoming modules
-          </span>
-
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-
-          {[
-            {
-              label: 'Certificates sent',
-              icon: Send,
-              description: 'Certificate distribution',
-            },
-          ].map(item => (
-
-            <div
-              key={item.label}
-              className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-5"
-            >
-
-              <div className="flex items-center justify-between">
-
-                <p className="text-sm text-slate-500">
-                  {item.label}
-                </p>
-
-                <item.icon
-                  size={20}
-                  className="text-slate-400"
-                />
-
-              </div>
-
-              <p className="mt-4 text-2xl font-bold text-slate-400">
-                —
-              </p>
-
-              <p className="mt-2 text-xs text-slate-400">
-                {item.description}
-              </p>
-
-            </div>
-
-          ))}
-
-        </div>
-
-      </section>
 
     </div>
   )
