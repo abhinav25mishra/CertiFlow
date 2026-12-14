@@ -641,6 +641,18 @@ Deno.serve(async (request: Request) => {
         .select('*')
         .maybeSingle()
 
+      if (result.error?.message === 'CERTIFLOW_DAILY_QUOTA_EXCEEDED') {
+        return respond({
+          error: 'Daily email quota reached. Try again tomorrow (UTC).',
+        }, 429)
+      }
+
+      if (result.error?.message === 'CERTIFLOW_RATE_LIMIT_EXCEEDED') {
+        return respond({
+          error: 'Email rate limit reached. Wait one minute before retrying.',
+        }, 429)
+      }
+
       if (result.error || !result.data) {
         return respond({
           error: 'Retry request could not be reserved.',
@@ -668,6 +680,18 @@ Deno.serve(async (request: Request) => {
         })
         .select('*')
         .single()
+
+      if (result.error?.message === 'CERTIFLOW_DAILY_QUOTA_EXCEEDED') {
+        return respond({
+          error: 'Daily email quota reached. Try again tomorrow (UTC).',
+        }, 429)
+      }
+
+      if (result.error?.message === 'CERTIFLOW_RATE_LIMIT_EXCEEDED') {
+        return respond({
+          error: 'Email rate limit reached. Wait one minute before retrying.',
+        }, 429)
+      }
 
       if (result.error || !result.data) {
         return respond({
