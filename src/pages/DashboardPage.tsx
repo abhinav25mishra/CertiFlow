@@ -21,6 +21,7 @@ const RecipientsPage = lazy(() => import('./RecipientsPage'))
 const HistoryPage = lazy(() => import('./HistoryPage'))
 const CertificatesPage = lazy(() => import('./CertificatesPage'))
 const DistributionPage = lazy(() => import('./DistributionPage'))
+const SettingsPage = lazy(() => import('./SettingsPage'))
 
 const navigation = [
   { label: 'Dashboard', icon: LayoutDashboard },
@@ -210,6 +211,8 @@ export default function DashboardPage({ user }: { user: User }) {
           }>
           {page === 'Dashboard' ? (
             <DashboardOverview onNavigate={setPage} />
+          ) : page === 'Settings' ? (
+            <SettingsPage email={user.email ?? ''} />
           ) : page === 'Distribution' ? (
             <DistributionPage userId={user.id} />
           ) : page === 'Certificates' ? (

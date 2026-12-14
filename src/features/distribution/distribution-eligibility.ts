@@ -36,6 +36,22 @@ export interface DistributionCandidate {
   canSend: boolean
 }
 
+export function isDistributionEnabled(
+  config: DistributionConfig | null
+): boolean {
+  if (!config) return false
+
+  if (config.mode === 'simulation') return true
+
+  if (config.providerConfigured !== true) return false
+
+  if (config.mode === 'test') {
+    return isValidDistributionEmail(config.testEmail)
+  }
+
+  return config.mode === 'live'
+}
+
 export function buildDistributionCandidates(
   event: CertificateEvent,
   recipients: Recipient[],
@@ -92,7 +108,11 @@ export function buildDistributionCandidates(
           [
             certificate.id,
             certificate.revision,
-            normalizeEmail(recipient.email),
+            normalizeEmail(
+              config.mode === 'test'
+                ? config.testEmail
+                : recipient.email
+            ),
           ].join(':')
         ) ?? null
       : null
@@ -157,7 +177,7 @@ export function buildDistributionCandidates(
       distribution,
       readiness,
       canSend:
-        config.mode === 'simulation' &&
+        isDistributionEnabled(config) &&
         readiness === 'ready',
     }
   })

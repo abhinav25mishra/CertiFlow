@@ -246,11 +246,36 @@ Deno.serve(async (request: Request) => {
       }, 400)
     }
 
+    const { data: settings, error: settingsError } = await userClient
+      .from('certiflow_settings')
+      .select('sender_name')
+      .eq('id', 1)
+      .single()
+
+    if (settingsError || !settings?.sender_name) {
+      return respond({
+        error: 'Unable to load sender settings.',
+      }, 503)
+    }
+
+    const senderEmail =
+      Deno.env.get('BREVO_SENDER_EMAIL') ?? ''
+
+    const senderName = settings.sender_name
+
+    const apiKey = Deno.env.get('BREVO_API_KEY')
+
     if (input.action === 'config') {
       return respond({
         mode,
         simulation: mode === 'simulation',
         maxPdfSize: MAX_PDF_SIZE,
+        senderName,
+        senderEmail: validEmail(senderEmail) ? senderEmail : null,
+        providerConfigured: Boolean(apiKey && validEmail(senderEmail)),
+        testEmail: mode === 'test'
+          ? (Deno.env.get('BREVO_TEST_EMAIL') ?? '').trim().toLowerCase()
+          : null,
       })
     }
 
@@ -260,6 +285,9 @@ Deno.serve(async (request: Request) => {
       'expectedRevision',
       'expectedEmail',
       'expectedMode',
+      'expectedSenderName',
+      'expectedSenderEmail',
+      'expectedTestEmail',
       'subject',
       'body',
       'retry',
@@ -456,6 +484,18 @@ Deno.serve(async (request: Request) => {
       }, 409)
     }
 
+    if (
+      mode !== 'simulation' &&
+      (
+        input.expectedSenderName !== senderName ||
+        input.expectedSenderEmail !== senderEmail
+      )
+    ) {
+      return respond({
+        error: 'Sender settings changed. Refresh and review again.',
+      }, 409)
+    }
+
     let destination = recipientEmail
 
     if (mode === 'test') {
@@ -471,13 +511,7 @@ Deno.serve(async (request: Request) => {
       }
     }
 
-    const senderEmail =
-      Deno.env.get('BREVO_SENDER_EMAIL') ?? ''
 
-    const senderName =
-      Deno.env.get('BREVO_SENDER_NAME') ?? 'CertiFlow'
-
-    const apiKey = Deno.env.get('BREVO_API_KEY')
 
     if (
       mode !== 'simulation' &&
@@ -486,6 +520,15 @@ Deno.serve(async (request: Request) => {
       return respond({
         error: 'Email provider is not configured.',
       }, 503)
+    }
+
+    if (
+      mode === 'test' &&
+      input.expectedTestEmail !== destination
+    ) {
+      return respond({
+        error: 'Test destination changed. Refresh and review again.',
+      }, 409)
     }
 
     const variables = {

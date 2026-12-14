@@ -36,6 +36,10 @@ export interface DistributionConfig {
   mode: DeliveryMode
   simulation: boolean
   maxPdfSize: number
+  senderName?: string
+  senderEmail?: string | null
+  providerConfigured?: boolean
+  testEmail?: string | null
 }
 
 export interface EmailTemplate {
@@ -49,6 +53,9 @@ export interface DistributionRequest {
   expectedRevision: number
   expectedEmail: string
   expectedMode: DeliveryMode
+  expectedSenderName?: string
+  expectedSenderEmail?: string | null
+  expectedTestEmail?: string
   subject: string
   body: string
   retry: boolean

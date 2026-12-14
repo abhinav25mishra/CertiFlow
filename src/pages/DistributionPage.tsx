@@ -1,3 +1,4 @@
+import { getSettings } from '../services/settings.service'
 import {
   useEffect,
   useRef,
@@ -33,6 +34,7 @@ import {
 
 import {
   buildDistributionCandidates,
+  isDistributionEnabled,
 } from '../features/distribution/distribution-eligibility'
 
 import type {
@@ -161,6 +163,11 @@ export default function DistributionPage({
       ...DEFAULT_EMAIL_TEMPLATE,
     })
 
+  const [defaultTemplate, setDefaultTemplate] =
+    useState<EmailTemplate>({ ...DEFAULT_EMAIL_TEMPLATE })
+
+  const settingsInitialized = useRef(false)
+
   const [selected, setSelected] =
     useState<Set<string>>(new Set())
 
@@ -222,12 +229,26 @@ export default function DistributionPage({
         const [
           availableEvents,
           serverConfig,
+          settings,
         ] = await Promise.all([
           getEvents(),
           getDistributionConfig(),
+          getSettings(),
         ])
 
         if (!active) return
+
+        const savedTemplate = {
+          subject: settings.email_subject,
+          body: settings.email_body,
+        }
+
+        setDefaultTemplate(savedTemplate)
+
+        if (!settingsInitialized.current) {
+          setTemplate(savedTemplate)
+          settingsInitialized.current = true
+        }
 
         if (
           !eventId ||
@@ -438,12 +459,17 @@ export default function DistributionPage({
     setNotice('')
 
     if (
-      config?.mode !== 'simulation' ||
+      !isDistributionEnabled(config) ||
       !activeEvent ||
       candidates.length === 0 ||
       loading ||
       busy
     ) {
+      return
+    }
+
+    if (config?.mode === 'test' && candidates.length !== 1) {
+      setError('Test mode allows one certificate at a time.')
       return
     }
 
@@ -522,7 +548,8 @@ export default function DistributionPage({
     if (
       !review ||
       !confirmed ||
-      config?.mode !== 'simulation' ||
+      !config ||
+      !isDistributionEnabled(config) ||
       processingLock.current
     ) {
       return
@@ -553,7 +580,13 @@ export default function DistributionPage({
       const latestConfig =
         await getDistributionConfig()
 
-      if (latestConfig.mode !== 'simulation') {
+      if (
+        !isDistributionEnabled(latestConfig) ||
+        latestConfig.mode !== config.mode ||
+        latestConfig.testEmail !== config.testEmail ||
+        latestConfig.senderName !== config.senderName ||
+        latestConfig.senderEmail !== config.senderEmail
+      ) {
         throw new Error(
           'Server mode changed. Processing stopped.'
         )
@@ -583,7 +616,10 @@ export default function DistributionPage({
                 row.certificate.revision,
               expectedEmail:
                 normalizeEmail(row.recipient.email),
-              expectedMode: 'simulation',
+              expectedMode: config.mode,
+              expectedSenderName: config.senderName,
+              expectedSenderEmail: config.senderEmail,
+              expectedTestEmail: config.testEmail ?? undefined,
               subject: batch.template.subject,
               body: batch.template.body,
               retry: batch.retry,
@@ -626,6 +662,16 @@ export default function DistributionPage({
         // Stop on errors; never automatically retry
         // an uncertain distribution request.
         if (failed) break
+
+        if (
+          config.mode !== 'simulation' &&
+          !stopRequested.current &&
+          processed < batch.candidates.length
+        ) {
+          await new Promise<void>(resolve =>
+            setTimeout(resolve, 3200)
+          )
+        }
       }
 
       setNotice(
@@ -633,7 +679,9 @@ export default function DistributionPage({
           ? 'Processing stopped after an error. Review history before retrying.'
           : stopRequested.current
             ? 'Processing stopped. Completed results were retained.'
-            : 'Simulation completed. No actual emails were sent.'
+            : config.mode === 'simulation'
+              ? 'Simulation completed. No actual emails were sent.'
+              : 'Distribution completed. Review provider acceptance results.'
       )
 
     } catch (reason) {
@@ -693,15 +741,23 @@ export default function DistributionPage({
 
         <div>
           <p className="font-semibold text-amber-900">
-            {config?.mode === 'simulation'
-              ? 'Simulation mode is active'
-              : 'Live distribution is locked'}
+            {!isDistributionEnabled(config)
+              ? 'Distribution unavailable'
+              : config?.mode === 'simulation'
+                ? 'Simulation mode is active'
+                : config?.mode === 'test'
+                  ? 'Test email mode is active'
+                  : 'Live email distribution is active'}
           </p>
 
           <p className="mt-1 text-sm text-amber-800">
-            {config?.mode === 'simulation'
-              ? 'Certificates and messages will be processed without sending actual emails.'
-              : 'Real email delivery must be configured and verified before activation.'}
+            {!isDistributionEnabled(config)
+              ? 'Email provider configuration is incomplete.'
+              : config?.mode === 'simulation'
+                ? 'No actual emails will be sent.'
+                : config?.mode === 'test'
+                  ? `One certificate at a time will be sent to ${config.testEmail}.`
+                  : 'Actual emails will be sent to selected recipient addresses.'}
           </p>
         </div>
       </div>
@@ -807,10 +863,10 @@ export default function DistributionPage({
                 Icon: Mail,
               },
               {
-                label: 'Simulated',
+                label: config?.mode === 'simulation' ? 'Simulated' : 'Accepted',
                 value: rows.filter(
                   row =>
-                    row.readiness === 'simulated'
+                    (row.readiness === 'simulated' || row.readiness === 'accepted')
                 ).length,
                 Icon: CheckCircle2,
               },
@@ -819,7 +875,7 @@ export default function DistributionPage({
                 value: rows.filter(
                   row =>
                     !row.canSend &&
-                    row.readiness !== 'simulated'
+                    row.readiness !== 'simulated' && row.readiness !== 'accepted'
                 ).length,
                 Icon: FileText,
               },
@@ -919,12 +975,12 @@ export default function DistributionPage({
                 disabled={busy}
                 onClick={() =>
                   setTemplate({
-                    ...DEFAULT_EMAIL_TEMPLATE,
+                    ...defaultTemplate,
                   })
                 }
               >
                 <RotateCcw size={15} />
-                Reset message
+                Restore saved email defaults
               </button>
             </div>
           </section>
@@ -1051,7 +1107,7 @@ export default function DistributionPage({
                   className={primaryClass}
                   disabled={
                     busy ||
-                    config?.mode !== 'simulation' ||
+                    !isDistributionEnabled(config) ||
                     selectedCandidates.length === 0
                   }
                   onClick={() =>
@@ -1067,7 +1123,7 @@ export default function DistributionPage({
                   className={primaryClass}
                   disabled={
                     busy ||
-                    config?.mode !== 'simulation' ||
+                    !isDistributionEnabled(config) ||
                     eligible.length === 0
                   }
                   onClick={() =>
@@ -1193,7 +1249,7 @@ export default function DistributionPage({
                           </button>
                         ) : (
                           row.readiness === 'failed' &&
-                          config?.mode === 'simulation' &&
+                          isDistributionEnabled(config) &&
                           (
                             row.distribution
                               ?.attempt_count ?? 10
@@ -1275,7 +1331,7 @@ export default function DistributionPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-semibold text-slate-900">
-                Simulation progress
+                Distribution progress
               </h2>
 
               <p
@@ -1304,7 +1360,7 @@ export default function DistributionPage({
           </div>
 
           <progress
-            aria-label="Simulation progress"
+            aria-label="Distribution progress"
             className="h-3 w-full accent-indigo-600"
             value={progress.processed}
             max={progress.total}
@@ -1323,10 +1379,10 @@ export default function DistributionPage({
           <div className="grid grid-cols-3 gap-3 text-center">
             {[
               {
-                label: 'Simulated',
+                label: config?.mode === 'simulation' ? 'Simulated' : 'Accepted',
                 value: results.filter(
                   item =>
-                    item.status === 'simulated'
+                    (item.status === 'simulated' || item.status === 'accepted')
                 ).length,
               },
               {
@@ -1415,7 +1471,11 @@ export default function DistributionPage({
 
             <div className="space-y-5 p-5">
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                Simulation only. No actual email will be sent.
+                {config?.mode === 'simulation'
+                  ? 'Simulation only. No actual email will be sent.'
+                  : config?.mode === 'test'
+                    ? `Actual test email will be sent to ${config.testEmail}.`
+                    : 'LIVE MODE: Actual emails will be sent to the selected recipients.'}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1457,7 +1517,7 @@ export default function DistributionPage({
                     <span className="font-medium text-slate-500">
                       To:
                     </span>{' '}
-                    {previewRow.recipient.email}
+                    {config?.mode === 'test' ? config.testEmail : previewRow.recipient.email}
                   </div>
 
                   <div>
@@ -1520,9 +1580,12 @@ export default function DistributionPage({
                 />
 
                 <span className="text-sm text-slate-700">
-                  I have reviewed the selected recipients
-                  and message. I confirm that this operation
-                  is a simulation and will not send actual emails.
+                  I have reviewed the selected recipients and message.
+                  {config?.mode === 'simulation'
+                    ? ' I confirm this simulation.'
+                    : config?.mode === 'test'
+                      ? ` I authorize sending a test email to ${config.testEmail}.`
+                      : ' I authorize sending actual certificate emails to the selected recipients.'}
                 </span>
               </label>
             </div>
@@ -1548,7 +1611,11 @@ export default function DistributionPage({
                 }
               >
                 <Send size={17} />
-                Confirm simulation ({
+                {config?.mode === 'simulation'
+                  ? 'Confirm simulation'
+                  : config?.mode === 'test'
+                    ? 'Send test email'
+                    : 'Send actual emails'} ({
                   review.candidates.length
                 })
               </button>
